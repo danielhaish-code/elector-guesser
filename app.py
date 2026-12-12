@@ -6,9 +6,10 @@ from datetime import datetime
 import json
 import math
 from pathlib import Path
+from secrets import token_urlsafe
 from typing import Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from starlette.responses import Response
 from fastapi.staticfiles import StaticFiles
@@ -111,6 +112,32 @@ def _oscillator_signal_text(example_id: str, kind: str) -> str:
 app = FastAPI(title="Analog Circuit Genetic Optimizer")
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+_visitor_ids: set[str] = set()
+_visitor_page_paths = {"/", "/tune", "/electroguesser"}
+
+
+@app.middleware("http")
+async def count_visitors(request: Request, call_next):
+    response = await call_next(request)
+    if (
+        request.method == "GET"
+        and request.url.path in _visitor_page_paths
+        and response.status_code == 200
+    ):
+        visitor_id = request.cookies.get("site_visitor_id")
+        if not visitor_id or len(visitor_id) > 64:
+            visitor_id = token_urlsafe(16)
+            response.set_cookie(
+                "site_visitor_id",
+                visitor_id,
+                httponly=True,
+                samesite="lax",
+                secure=request.url.scheme == "https",
+                path="/",
+            )
+        _visitor_ids.add(visitor_id)
+    return response
 
 
 def _changed_parts_map(changes: list[dict]) -> dict[str, str]:
@@ -259,6 +286,11 @@ def electroguesser_page() -> HTMLResponse:
     if not html_path.exists():
         raise HTTPException(status_code=404, detail="electroguesser.html not found")
     return HTMLResponse(html_path.read_text(encoding="utf-8"))
+
+
+@app.get("/api/visitor-count")
+def visitor_count() -> dict[str, int]:
+    return {"visitors": len(_visitor_ids)}
 
 
 @app.get("/api/electroguesser/schematics/{schematic_id}")

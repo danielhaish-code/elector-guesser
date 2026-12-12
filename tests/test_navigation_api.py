@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app import app
+from app import _visitor_ids, app
 from electroguesser_schematics import SCHEMATIC_IDS
 from sim_runner import _resolve_ngspice_executable
 
@@ -42,6 +42,16 @@ class NavigationPageTests(unittest.TestCase):
         for schematic_id in SCHEMATIC_IDS:
             self.assertIn(f'id: "{schematic_id}"', response.text)
 
+    def test_all_pages_show_the_shared_visitor_counter(self) -> None:
+        client = TestClient(app)
+        for path in ("/", "/tune", "/electroguesser"):
+            with self.subTest(path=path):
+                response = client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn('id="visitor-count"', response.text)
+                self.assertIn('src="/static/visitor-counter.js"', response.text)
+        self.assertEqual(client.get("/static/visitor-counter.js").status_code, 200)
+
     def test_evolve_reports_missing_ngspice_as_service_unavailable(self) -> None:
         with patch("app.ngspice_available", return_value=False):
             response = TestClient(app).post("/api/evolve", data={"preset": "amp"})
@@ -55,6 +65,38 @@ class NavigationPageTests(unittest.TestCase):
             executable.touch()
             with patch.dict(os.environ, {"NGSPICE_EXE": str(executable)}):
                 self.assertEqual(_resolve_ngspice_executable(), executable)
+
+
+class VisitorCountTests(unittest.TestCase):
+    def setUp(self) -> None:
+        _visitor_ids.clear()
+        self.client = TestClient(app)
+
+    def tearDown(self) -> None:
+        self.client.close()
+        _visitor_ids.clear()
+
+    def test_one_browser_is_counted_once_across_site_pages(self) -> None:
+        first_response = self.client.get("/")
+        self.assertEqual(first_response.status_code, 200)
+        visitor_id = self.client.cookies.get("site_visitor_id")
+        self.assertTrue(visitor_id)
+
+        self.client.get("/tune")
+        self.client.get("/electroguesser")
+        self.assertEqual(self.client.get("/api/visitor-count").json(), {"visitors": 1})
+
+        other_client = TestClient(app)
+        try:
+            response = other_client.get("/electroguesser")
+            self.assertEqual(response.status_code, 200)
+            self.assertNotEqual(other_client.cookies.get("site_visitor_id"), visitor_id)
+            self.assertEqual(
+                other_client.get("/api/visitor-count").json(),
+                {"visitors": 2},
+            )
+        finally:
+            other_client.close()
 
 
 if __name__ == "__main__":

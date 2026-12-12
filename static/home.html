@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Circuit Evolution Lab</title>
+  <script src="/static/visitor-counter.js" defer></script>
   <style>
     :root {
       --bg: #090d18;
@@ -27,8 +28,10 @@
     }
     .shell { max-width: 1040px; margin: 0 auto; padding: 48px 22px 64px; }
     header { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+    .header-statuses { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .brand { color: var(--muted); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
     .status { color: var(--green); font-size: 12px; border: 1px solid rgba(99,230,190,.25); padding: 8px 12px; border-radius: 999px; }
+    .visitor-count { color: var(--cyan); border-color: rgba(69,217,255,.25); white-space: nowrap; }
     .hero { max-width: 720px; margin: 78px auto 42px; text-align: center; }
     h1 { margin: 0; font-size: clamp(36px, 7vw, 64px); letter-spacing: -.05em; }
     h1 span { color: var(--cyan); }
@@ -66,7 +69,10 @@
   <main class="shell">
     <header>
       <div class="brand">Circuit Evolution Lab</div>
-      <div class="status">NGSPICE ready</div>
+      <div class="header-statuses">
+        <div class="status">NGSPICE ready</div>
+        <div id="visitor-count" class="status visitor-count" aria-live="polite">Visitors this run: loading</div>
+      </div>
     </header>
     <section class="hero">
       <h1>Explore <span>electronics</span></h1>
