@@ -34,6 +34,16 @@ def _ground(drawing: schemdraw.Drawing, point: Point) -> None:
     drawing.add(elm.Ground().at(point))
 
 
+def _label_location(start: Point, end: Point, loc: str) -> str:
+    if start[0] != end[0] or loc not in ("left", "right"):
+        return loc
+    # Schemdraw rotates top/bottom labels to the sides of vertical elements.
+    return {
+        "left": "top",
+        "right": "bottom",
+    }[loc]
+
+
 def _resistor(
     drawing: schemdraw.Drawing,
     start: Point,
@@ -42,7 +52,8 @@ def _resistor(
     value: str = "10k",
     loc: str = "top",
 ) -> None:
-    drawing.add(elm.Resistor().at(start).to(end).label(f"{label} {value}", loc=loc))
+    location = _label_location(start, end, loc)
+    drawing.add(elm.Resistor().at(start).to(end).label(f"{label} {value}", loc=location))
 
 
 def _capacitor(
@@ -53,7 +64,8 @@ def _capacitor(
     value: str = "10n",
     loc: str = "top",
 ) -> None:
-    drawing.add(elm.Capacitor().at(start).to(end).label(f"{label} {value}", loc=loc))
+    location = _label_location(start, end, loc)
+    drawing.add(elm.Capacitor().at(start).to(end).label(f"{label} {value}", loc=location))
 
 
 def _inductor(
@@ -64,7 +76,8 @@ def _inductor(
     value: str = "10mH",
     loc: str = "top",
 ) -> None:
-    drawing.add(elm.Inductor().at(start).to(end).label(f"{label} {value}", loc=loc))
+    location = _label_location(start, end, loc)
+    drawing.add(elm.Inductor().at(start).to(end).label(f"{label} {value}", loc=location))
 
 
 def _diode(
@@ -135,10 +148,10 @@ def _common_emitter() -> schemdraw.Drawing:
     _wire(d, (3.2, 0), q["base"])
     _resistor(d, (4, 3.8), (4, 0), "R1", "47k", "left")
     _resistor(d, (4, 0), (4, -2.7), "R2", "10k", "left")
-    _text(d, (4, 4.2), "VCC")
+    _text(d, (4, 4.8), "VCC")
     _ground(d, (4, -2.7))
     _resistor(d, (q["collector"][0], 3.8), q["collector"], "RC", "4.7k", "right")
-    _text(d, (q["collector"][0], 4.2), "VCC")
+    _text(d, (q["collector"][0], 4.8), "VCC")
     _wire(d, q["collector"], (6.5, q["collector"][1]))
     _capacitor(d, (6.5, q["collector"][1]), (7.7, q["collector"][1]), "C2", "10u")
     _wire(d, (7.7, q["collector"][1]), (8.8, q["collector"][1]))
@@ -173,7 +186,7 @@ def _emitter_follower() -> schemdraw.Drawing:
     _wire(d, (7.5, q["emitter"][1]), (8.5, q["emitter"][1]))
     _resistor(d, (8.5, q["emitter"][1]), (8.5, -2.5), "RL", "10k", "right")
     _ground(d, (8.5, -2.5))
-    _text(d, (7.2, q["emitter"][1] + 0.55), "Vout")
+    _text(d, (9.4, q["emitter"][1] + 0.55), "Vout")
     return d
 
 
@@ -234,7 +247,7 @@ def _rc_phase_shift() -> schemdraw.Drawing:
     d = _drawing()
     q = _bjt(d, (7, 0), "Q1")
     _resistor(d, (q["collector"][0], 4.3), q["collector"], "RC", "4.7k", "right")
-    _text(d, (q["collector"][0], 4.7), "VCC")
+    _text(d, (q["collector"][0], 5.4), "VCC")
     _resistor(d, (7, -0.7), (7, -2.8), "RE", "1k", "right")
     _ground(d, (7, -2.8))
     _wire(d, q["collector"], (8.5, q["collector"][1]), (8.5, 3.2), (1, 3.2))
@@ -249,7 +262,7 @@ def _rc_phase_shift() -> schemdraw.Drawing:
     _wire(d, (q["collector"][0], 4.3), (9, 4.3))
     _resistor(d, (9, 4.3), (9, 0), "RB", "100k", "right")
     _wire(d, (9, 0), q["base"])
-    _text(d, (9, 4.7), "VCC")
+    _text(d, (9, 5.4), "VCC")
     return d
 
 
@@ -257,7 +270,7 @@ def _colpitts() -> schemdraw.Drawing:
     d = _drawing()
     q = _bjt(d, (4, 0), "Q1")
     _resistor(d, (q["collector"][0], 3.6), q["collector"], "RC", "4.7k", "right")
-    _text(d, (q["collector"][0], 4), "VCC")
+    _text(d, (q["collector"][0], 4.8), "VCC")
     _resistor(d, (4, 3.6), (4, 0), "RB", "100k", "left")
     collector_y = q["collector"][1]
     emitter_y = q["emitter"][1]
@@ -283,7 +296,7 @@ def _hartley() -> schemdraw.Drawing:
     d = _drawing()
     q = _bjt(d, (4, 0), "Q1")
     _resistor(d, (q["collector"][0], 3.7), q["collector"], "RC", "4.7k", "right")
-    _text(d, (q["collector"][0], 4.1), "VCC")
+    _text(d, (q["collector"][0], 4.8), "VCC")
     _inductor(d, (6, q["collector"][1]), (6, -0.8), "L1", "10uH", "right")
     _inductor(d, (6, -0.8), (6, -2.4), "L2", "10uH", "right")
     _capacitor(d, (6, -2.4), (6, -4), "C1", "1n", "right")
@@ -294,22 +307,35 @@ def _hartley() -> schemdraw.Drawing:
     _wire(d, (6, -4), (4, -4))
     _ground(d, (4, -4))
     _resistor(d, (4, 3.7), (4, 0), "RB", "100k", "left")
-    _text(d, (4, 4.1), "VCC")
+    _text(d, (4, 4.8), "VCC")
     return d
 
 
 def _crystal_oscillator() -> schemdraw.Drawing:
     d = _drawing()
     q = _bjt(d, (4, 0), "Q1")
-    _resistor(d, (q["collector"][0], 3.5), q["collector"], "RC", "4.7k", "right")
-    _text(d, (q["collector"][0], 3.9), "VCC")
+    d.add(elm.Resistor().at((q["collector"][0], 3.5)).to(q["collector"]))
+    _text(d, (3.2, 4), "RC 4.7k")
+    _text(d, (q["collector"][0], 4.6), "VCC")
     _resistor(d, (4, 3.5), (4, 0), "RB", "100k", "left")
     _capacitor(d, (q["collector"][0], q["collector"][1]), (7, q["collector"][1]), "C1", "22p")
     _wire(d, (7, q["collector"][1]), (7, 2.2))
     _wire(d, (7, 2.2), (6.1, 2.2))
-    d.add(elm.Crystal().at((6.1, 2.2)).to((4.8, 2.2)).label("Y1 8MHz"))
+    d.add(
+        elm.Crystal()
+        .at((6.1, 2.2))
+        .to((4.8, 2.2))
+        .label("Y1 8MHz", ofst=0.8)
+    )
     _wire(d, (4.8, 2.2), (4, 2.2), (4, 0))
-    _capacitor(d, (q["emitter"][0], q["emitter"][1]), (6, q["emitter"][1]), "C2", "22p")
+    _capacitor(
+        d,
+        (q["emitter"][0], q["emitter"][1]),
+        (6, q["emitter"][1]),
+        "C2",
+        "22p",
+        "bottom",
+    )
     _wire(d, (6, q["emitter"][1]), (6, -2.5))
     _resistor(d, q["emitter"], (4, -2.5), "RE", "1k", "left")
     _ground(d, (4, -2.5))
@@ -377,7 +403,7 @@ def _lc_bandpass() -> schemdraw.Drawing:
     _wire(d, (7.2, 0), (8.5, 0))
     _resistor(d, (8.5, 0), (8.5, -2.6), "RL", "10k", "right")
     _ground(d, (8.5, -2.6))
-    _text(d, (8.5, 0.6), "Vout")
+    _text(d, (9.6, 0.6), "Vout")
     return d
 
 
@@ -475,8 +501,8 @@ def _bridge_rectifier() -> schemdraw.Drawing:
     _diode(d, bottom, right, "D4")
     _wire(d, top, (9, 2.2))
     _wire(d, bottom, (9, -2.2))
-    _capacitor(d, (8, 2.2), (8, -2.2), "C1", "1000u", "right")
-    _resistor(d, (9, 2.2), (9, -2.2), "RL", "1k", "left")
+    _capacitor(d, (8, 2.2), (8, -2.2), "C1", "1000u", "left")
+    _resistor(d, (9, 2.2), (9, -2.2), "RL", "1k", "right")
     _text(d, (5, 2.7), "Vout +")
     _text(d, (5, -2.7), "GND / Vout -")
     for point in (left, top, right, bottom):
@@ -509,9 +535,9 @@ def _schmitt_trigger() -> schemdraw.Drawing:
     _resistor(d, (3, 2.2), (6.4, 2.2), "R1", "100k")
     _wire(d, (6.4, 2.2), (6.4, 0), op["out"])
     _resistor(d, (3, 2.2), (3, 4), "R2", "100k", "left")
-    _text(d, (3, 4.4), "VCC / 2")
+    _text(d, (1.3, 4.4), "VCC / 2")
     _wire(d, op["vcc"], (op["vcc"][0], 2.4))
-    _text(d, (op["vcc"][0], 2.8), "VCC")
+    _text(d, (op["vcc"][0], 3.5), "VCC")
     _wire(d, op["vee"], (op["vee"][0], -2))
     _ground(d, (op["vee"][0], -2))
     _wire(d, op["out"], (8.5, 0))

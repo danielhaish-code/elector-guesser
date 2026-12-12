@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
 import unittest
 
 from fastapi.testclient import TestClient
 
 from app import app
-from electroguesser_schematics import SCHEMATIC_IDS
+from electroguesser_schematics import SCHEMATIC_IDS, _label_location
 
 
 class ElectroGuesserSchematicTests(unittest.TestCase):
@@ -35,6 +36,30 @@ class ElectroGuesserSchematicTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 for label in labels:
                     self.assertIn(label.encode(), response.content)
+
+    def test_rc_phase_shift_supply_labels_clear_component_labels(self) -> None:
+        response = self.client.get(
+            "/api/electroguesser/schematics/rc-phase-shift-oscillator"
+        )
+        root = ET.fromstring(response.content)
+        positions: dict[str, list[tuple[float, float]]] = {}
+        for node in root.iter("{http://www.w3.org/2000/svg}text"):
+            label = "".join(node.itertext()).strip()
+            positions.setdefault(label, []).append(
+                (float(node.attrib["x"]), float(node.attrib["y"]))
+            )
+
+        supply_labels = positions["VCC"]
+        for component_label in ("RC 4.7k", "RB 100k"):
+            x, y = positions[component_label][0]
+            nearest_supply = min(supply_labels, key=lambda point: abs(point[0] - x))
+            self.assertGreaterEqual(abs(nearest_supply[1] - y), 20)
+
+    def test_vertical_component_label_sides_are_not_rotated_to_endpoints(self) -> None:
+        for start, end in (((1, 3), (1, 0)), ((1, 0), (1, 3))):
+            with self.subTest(start=start, end=end):
+                self.assertEqual(_label_location(start, end, "left"), "top")
+                self.assertEqual(_label_location(start, end, "right"), "bottom")
 
     def test_unknown_schematic_returns_not_found(self) -> None:
         response = self.client.get("/api/electroguesser/schematics/not-a-circuit")
