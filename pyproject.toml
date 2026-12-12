@@ -1,0 +1,11 @@
+[project]
+name = "circuit-evolution-lab"
+version = "0.1.0"
+dependencies = [
+    "fastapi",
+    "numpy",
+    "pydantic",
+    "python-multipart",
+    "schemdraw>=0.21,<1",
+    "uvicorn",
+]
