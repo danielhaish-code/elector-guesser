@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: circuit-evolution-lab
+Version: 0.1.0
+Summary: Analog circuit optimization and ElectroGuesser web app
+Requires-Python: >=3.12
+Requires-Dist: fastapi[standard]
+Requires-Dist: numpy
+Requires-Dist: pydantic
+Requires-Dist: python-multipart
+Requires-Dist: schemdraw<1,>=0.21
+Requires-Dist: uvicorn

@@ -1,0 +1,13 @@
+app
+audio_utils
+circuit_genome
+data_io
+electroguesser_schematics
+evolve_circuit
+fm_radio
+fm_utils
+ga_evolve
+generic_circuit
+schematic_svg
+sim_runner
+thermal_model

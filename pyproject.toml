@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "circuit-evolution-lab"
 version = "0.1.0"
@@ -14,3 +18,20 @@ dependencies = [
 
 [tool.fastapi]
 entrypoint = "app:app"
+
+[tool.setuptools]
+py-modules = [
+    "app",
+    "audio_utils",
+    "circuit_genome",
+    "data_io",
+    "electroguesser_schematics",
+    "evolve_circuit",
+    "fm_radio",
+    "fm_utils",
+    "ga_evolve",
+    "generic_circuit",
+    "schematic_svg",
+    "sim_runner",
+    "thermal_model",
+]
