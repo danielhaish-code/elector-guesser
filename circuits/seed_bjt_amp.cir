@@ -1,0 +1,56 @@
+* Single-Transistor Common-Emitter Feedback Audio Amplifier (Seed Circuit)
+* Topology:
+*   V_in -> R_src -> C_in -> base
+*   R_fb (collector-to-base negative feedback + self-bias)
+*   R_c (VCC to collector), R_e (emitter to GND, series feedback)
+*   Q1 (2N3904 NPN BJT)
+*   collector -> C_out -> out -> R_load -> GND
+
+.include ../models/transistors.lib
+
+* Power Supply (9V DC)
+V_cc vcc 0 DC 9.0
+
+* Audio Input Source (AC 1 for .noise, PWL replaced by runner for .tran)
+V_in in_src 0 DC 0 AC 1 {{PWL_SPEC}}
+R_src in_src in_node 600
+
+* Input Coupling Capacitor
+C_in in_node base 10u
+
+* Collector-Feedback + Emitter-Degeneration Single-Transistor Stage
+R_fb col base 330k
+R_c vcc col 2.2k
+R_e emit 0 180
+Q1 col base emit 2N3904
+
+* Output Coupling Capacitor & Line Load
+C_out col out 10u
+R_load out 0 10k
+
+.control
+set wr_vecnames
+set wr_singlescale
+option numdgt=7
+
+* 1. DC Operating Point (bias & heat / power dissipation)
+op
+let p_supply = -v(vcc) * i(v_cc)
+let v_ce = v(col) - v(emit)
+let i_c_est = (v(vcc) - v(col)) / 2200
+let p_q1 = v_ce * i_c_est
+wrdata op_metrics.txt v(base) v(emit) v(col) v_ce i_c_est p_q1 p_supply
+
+* 2. Audio-Band Output Noise (20 Hz to 20 kHz)
+noise v(out) v_in dec 25 20 20k
+setplot noise2
+wrdata noise_metrics.txt onoise_total
+
+* 3. Transient Simulation with Audio PWL Waveform
+setplot tran1
+tran {{T_STEP}} {{T_STOP}} 0 {{T_STEP}}
+wrdata tran_out.txt v(in_src) v(out)
+
+quit
+.endc
+.end

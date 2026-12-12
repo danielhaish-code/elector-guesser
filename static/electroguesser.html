@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ElectroGuesser | Circuit Evolution Lab</title>
+  <style>
+    :root {
+      --bg: #090d18;
+      --panel: #111827;
+      --panel-2: #172033;
+      --line: #29344a;
+      --text: #edf3ff;
+      --muted: #9ba9c4;
+      --cyan: #45d9ff;
+      --green: #63e6be;
+      --orange: #ffb86b;
+      --danger: #ff7b90;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(69,217,255,.08), transparent 25rem),
+        radial-gradient(circle at 90% 20%, rgba(99,230,190,.07), transparent 28rem),
+        var(--bg);
+    }
+    .shell { max-width: 1050px; margin: 0 auto; padding: 32px 20px 60px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 26px; }
+    .nav { display: flex; gap: 16px; }
+    a { color: var(--cyan); text-decoration: none; font-size: 13px; }
+    .brand { color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 5vw, 46px); letter-spacing: -.04em; }
+    h1 span { color: var(--green); }
+    .intro { color: var(--muted); margin: 8px 0 22px; line-height: 1.6; }
+    .panel { background: rgba(17,24,39,.94); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.18); }
+    .game { display: grid; min-width: 0; gap: 16px; padding: 20px; }
+    .status-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .badge { color: var(--cyan); font-size: 12px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; }
+    .schematic { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #f7f9fc; }
+    .schematic svg { display: block; width: 100%; height: auto; }
+    .hint { margin: 0; padding: 14px; border-radius: 10px; background: var(--panel-2); color: var(--muted); line-height: 1.55; }
+    .guess-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; }
+    input {
+      width: 100%; min-width: 0; color: var(--text); background: #0b1120;
+      border: 1px solid var(--line); border-radius: 9px; padding: 12px;
+    }
+    input:focus { outline: none; border-color: var(--cyan); }
+    button { font: inherit; cursor: pointer; border-radius: 9px; padding: 11px 15px; }
+    .guess-button { border: 0; background: linear-gradient(135deg, #25bddf, #63e6be); color: #08111b; font-weight: 800; }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    .feedback { min-height: 28px; color: var(--orange); font-size: 13px; line-height: 1.5; }
+    .guess-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .guess-list li { padding: 10px 12px; background: #0b1120; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; }
+    .guess-list .correct { border-color: rgba(99,230,190,.55); color: var(--green); }
+    .guess-list .close { border-color: rgba(255,184,107,.45); }
+    .guess-list .miss { color: var(--muted); }
+    .game-actions { display: flex; justify-content: space-between; gap: 10px; }
+    .secondary { border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
+    .result { text-align: center; padding: 36px 20px; }
+    .result h2 { margin: 0 0 12px; font-size: 30px; }
+    .result p { color: var(--muted); line-height: 1.6; }
+    .result button { margin-top: 12px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      .shell { padding: 22px 14px 40px; }
+      .game { padding: 13px; }
+      .guess-row { grid-template-columns: 1fr; }
+      .guess-button { min-height: 44px; }
+      .game-actions { flex-direction: column; }
+    }
+    @media (max-width: 700px) {
+      header { flex-wrap: wrap; }
+      .nav { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="brand">Circuit Evolution Lab</div>
+        <h1>Electro<span>Guesser</span></h1>
+      </div>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/tune">Circuit tuning</a>
+      </nav>
+    </header>
+    <p class="intro">Identify each simplified circuit schematic. Search or type a device, then submit your guess. You get 8 guesses for each of 20 circuits.</p>
+
+    <section id="game" class="panel game" aria-live="polite">
+      <div class="status-row">
+        <span id="round-status" class="badge"></span>
+        <span id="score-status" class="badge"></span>
+        <span id="guesses-status" class="badge"></span>
+      </div>
+      <div id="schematic" class="schematic" aria-label="Mystery circuit schematic"></div>
+      <p id="hint" class="hint"></p>
+      <form id="guess-form" class="guess-row" autocomplete="off">
+        <input id="guess-input" list="device-options" type="search" placeholder="Search or type a circuit/device..." aria-label="Your circuit guess" required>
+        <datalist id="device-options"></datalist>
+        <button id="guess-button" class="guess-button" type="submit">Guess</button>
+      </form>
+      <div id="feedback" class="feedback" role="status"></div>
+      <ol id="guess-list" class="guess-list" aria-label="Previous guesses"></ol>
+      <div class="game-actions">
+        <a href="/">← Back to activity selection</a>
+        <button id="next-button" class="secondary" type="button" disabled>Next circuit →</button>
+      </div>
+    </section>
+
+    <section id="result" class="panel result" hidden>
+      <h2>Round complete!</h2>
+      <p id="final-score"></p>
+      <button id="restart-button" class="guess-button" type="button">Play again</button>
+      <p><a href="/">Return to activity selection</a></p>
+    </section>
+  </main>
+
+  <script>
+    const devices = [
+      { id: "common-emitter-audio-amplifier", name: "Common-emitter audio amplifier", aliases: ["common emitter amplifier"], family: "Amplifier", group: "Signal circuits", hint: "Check how the bias network and coupling parts sit around the active device.", parts: ["source", "capacitor", "resistor", "transistor", "resistor", "capacitor", "load"] },
+      { id: "emitter-follower-buffer", name: "Emitter-follower buffer", aliases: ["common collector amplifier", "collector amplifier", "emitter follower"], family: "Amplifier", group: "Signal circuits", hint: "Compare the signal path with the node used for feedback.", parts: ["source", "capacitor", "resistor", "transistor", "resistor", "load"] },
+      { id: "differential-amplifier", name: "Differential amplifier", aliases: ["differential pair"], family: "Amplifier", group: "Signal circuits", hint: "Look for two active branches that share part of their return path.", parts: ["source", "resistor", "transistor", "transistor", "resistor", "load"] },
+      { id: "555-astable-oscillator", name: "555 astable oscillator", aliases: ["555 timer oscillator", "astable multivibrator"], family: "Oscillator", group: "Signal generation", hint: "Trace the timing network and the IC pins it returns to.", parts: ["supply", "timer", "resistor", "resistor", "capacitor", "load"] },
+      { id: "rc-phase-shift-oscillator", name: "RC phase-shift oscillator", aliases: ["phase shift oscillator"], family: "Oscillator", group: "Signal generation", hint: "An active stage is paired with a frequency-selective feedback network.", parts: ["transistor", "resistor", "capacitor", "resistor", "capacitor", "resistor", "capacitor"] },
+      { id: "colpitts-oscillator", name: "Colpitts oscillator", aliases: ["colpitts"], family: "Oscillator", group: "Signal generation", hint: "A resonant reactive path feeds signal back to the active stage.", parts: ["transistor", "coil", "capacitor", "capacitor", "resistor", "load"] },
+      { id: "hartley-oscillator", name: "Hartley oscillator", aliases: ["hartley"], family: "Oscillator", group: "Signal generation", hint: "An inductive feedback path shapes the oscillator's resonant response.", parts: ["transistor", "coil", "coil", "capacitor", "resistor", "load"] },
+      { id: "crystal-oscillator", name: "Crystal oscillator", aliases: ["quartz oscillator", "crystal-controlled oscillator"], family: "Oscillator", group: "Signal generation", hint: "One component in the feedback path is sharply frequency-selective.", parts: ["transistor", "crystal", "capacitor", "capacitor", "resistor", "load"] },
+      { id: "am-envelope-detector", name: "AM envelope detector", aliases: ["am detector", "diode envelope detector"], family: "Radio", group: "Radio reception", hint: "A tuned input is followed by a one-way element and a storage branch.", parts: ["antenna", "coil", "diode", "resistor", "capacitor", "load"] },
+      { id: "fm-discriminator", name: "FM discriminator", aliases: ["fm detector", "frequency discriminator"], family: "Radio", group: "Radio reception", hint: "Compare the paired reactive branches around the detection stage.", parts: ["antenna", "coil", "capacitor", "diode", "resistor", "capacitor", "load"] },
+      { id: "lc-band-pass-filter", name: "LC band-pass filter", aliases: ["bandpass filter"], family: "Filter", group: "Signal circuits", hint: "Reactive elements between the terminals select the passband.", parts: ["source", "capacitor", "coil", "capacitor", "load"] },
+      { id: "active-low-pass-filter", name: "Active low-pass filter", aliases: ["low pass filter", "op amp low pass"], family: "Filter", group: "Signal circuits", hint: "Inspect the reactive component in the amplifier's feedback path.", parts: ["source", "resistor", "capacitor", "opamp", "resistor", "load"] },
+      { id: "active-high-pass-filter", name: "Active high-pass filter", aliases: ["high pass filter", "op amp high pass"], family: "Filter", group: "Signal circuits", hint: "One input component blocks steady-state signals.", parts: ["source", "capacitor", "resistor", "opamp", "resistor", "load"] },
+      { id: "buck-converter", name: "Buck converter", aliases: ["step down converter", "step-down converter"], family: "Power", group: "Power conversion", hint: "Trace the switching path and the separate energy-storage branch.", parts: ["supply", "switch", "diode", "coil", "capacitor", "load"] },
+      { id: "boost-converter", name: "Boost converter", aliases: ["step up converter", "step-up converter"], family: "Power", group: "Power conversion", hint: "Notice which side of the switching node contains the inductor.", parts: ["supply", "coil", "switch", "diode", "capacitor", "load"] },
+      { id: "full-wave-bridge-rectifier", name: "Full-wave bridge rectifier", aliases: ["bridge rectifier", "full wave rectifier"], family: "Power", group: "Power conversion", hint: "Follow the four one-way elements between the two input and output rails.", parts: ["source", "diode", "diode", "diode", "diode", "capacitor", "load"] },
+      { id: "zener-voltage-regulator", name: "Zener voltage regulator", aliases: ["zener regulator", "shunt voltage regulator"], family: "Power", group: "Power conversion", hint: "A reference element is connected across the output branch.", parts: ["supply", "resistor", "zener", "capacitor", "load"] },
+      { id: "schmitt-trigger", name: "Schmitt trigger", aliases: ["schmitt trigger comparator"], family: "Switching", group: "Signal conditioning", hint: "Look for a return path from the output to a threshold-setting input.", parts: ["source", "resistor", "opamp", "resistor", "capacitor", "load"] },
+      { id: "diode-clipper", name: "Diode clipper", aliases: ["diode limiter", "voltage clipper"], family: "Signal conditioning", group: "Signal conditioning", hint: "Two one-way branches are arranged in opposite directions.", parts: ["source", "resistor", "diode", "diode", "load"] },
+      { id: "photodiode-transimpedance-amplifier", name: "Photodiode transimpedance amplifier", aliases: ["photodiode amplifier", "transimpedance amplifier", "tia"], family: "Sensor", group: "Signal conditioning", hint: "A light-sensitive input feeds a node shared with an amplifier and feedback path.", parts: ["photodiode", "opamp", "resistor", "capacitor", "load"] }
+    ];
+
+    const state = { deck: [], round: 0, score: 0, attempts: 0, used: new Set(), locked: false };
+    let schematicRequest = 0;
+
+    async function renderSchematic(device) {
+      const request = ++schematicRequest;
+      const container = document.getElementById("schematic");
+      container.textContent = "Loading schematic...";
+      try {
+        const response = await fetch(`/api/electroguesser/schematics/${encodeURIComponent(device.id)}`);
+        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+        const svg = await response.text();
+        if (request !== schematicRequest) return;
+        container.innerHTML = svg;
+        document.getElementById("guess-input").disabled = false;
+        document.getElementById("guess-button").disabled = false;
+      } catch (error) {
+        if (request !== schematicRequest) return;
+        container.textContent = "This circuit schematic could not be loaded.";
+        document.getElementById("feedback").textContent = "Schematic loading failed. Refresh the page to try again.";
+        console.error("ElectroGuesser schematic request failed:", error);
+      }
+    }
+
+    function normalize(value) {
+      return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    }
+
+    function shuffle(items) {
+      const shuffled = [...items];
+      for (let index = shuffled.length - 1; index > 0; index--) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+      }
+      return shuffled;
+    }
+
+    function updateStatus() {
+      document.getElementById("round-status").textContent = `Circuit ${state.round + 1} of ${state.deck.length}`;
+      document.getElementById("score-status").textContent = `Solved: ${state.score}`;
+      document.getElementById("guesses-status").textContent = `Guesses left: ${8 - state.attempts}`;
+    }
+
+    function startRound() {
+      const device = state.deck[state.round];
+      state.attempts = 0;
+      state.used.clear();
+      state.locked = false;
+      updateStatus();
+      document.getElementById("guess-input").disabled = true;
+      document.getElementById("guess-button").disabled = true;
+      renderSchematic(device);
+      document.getElementById("hint").textContent = `Clue: ${device.hint}`;
+      document.getElementById("feedback").textContent = "";
+      document.getElementById("guess-list").replaceChildren();
+      document.getElementById("guess-input").value = "";
+      document.getElementById("next-button").disabled = true;
+      document.getElementById("next-button").textContent = "Next circuit →";
+    }
+
+    function finishRound(solved) {
+      state.locked = true;
+      document.getElementById("guess-input").disabled = true;
+      document.getElementById("guess-button").disabled = true;
+      document.getElementById("next-button").disabled = false;
+      const answer = state.deck[state.round].name;
+      document.getElementById("feedback").textContent = solved
+        ? `Correct! The answer is ${answer}.`
+        : `Out of guesses. The answer was ${answer}.`;
+    }
+
+    function closeness(guess, target) {
+      if (guess.family === target.family) return { text: `Close: both are ${target.family.toLowerCase()} circuits.`, style: "close" };
+      if (guess.group === target.group) return { text: `Related: both belong to ${target.group.toLowerCase()}.`, style: "close" };
+      const sharedParts = guess.parts.filter(part => target.parts.includes(part)).length;
+      if (sharedParts >= 3) return { text: `Somewhat close: it shares ${sharedParts} component types with this circuit.`, style: "miss" };
+      return { text: "Not very close yet. Think about the circuit's purpose and topology.", style: "miss" };
+    }
+
+    function submitGuess(event) {
+      event.preventDefault();
+      if (state.locked) return;
+      const input = document.getElementById("guess-input");
+      const query = normalize(input.value);
+      if (!query) return;
+      const target = state.deck[state.round];
+      const guess = devices.find(device =>
+        normalize(device.name) === query || device.aliases.some(alias => normalize(alias) === query)
+      );
+      const displayGuess = guess ? guess.name : input.value.trim();
+      const guessKey = normalize(displayGuess);
+      if (state.used.has(guessKey)) {
+        document.getElementById("feedback").textContent = "You already tried that guess. Choose another device.";
+        return;
+      }
+      state.used.add(guessKey);
+      state.attempts += 1;
+      const item = document.createElement("li");
+      item.textContent = displayGuess;
+      const list = document.getElementById("guess-list");
+
+      if (guess && guess.name === target.name) {
+        state.score += 1;
+        item.className = "correct";
+        item.textContent += " — correct";
+        list.append(item);
+        updateStatus();
+        finishRound(true);
+        return;
+      }
+
+      const message = guess
+        ? closeness(guess, target)
+        : { text: "No exact device match. Try one of the autocomplete suggestions.", style: "miss" };
+      item.className = message.style;
+      item.textContent += ` — ${message.text}`;
+      list.append(item);
+      input.value = "";
+      updateStatus();
+      document.getElementById("feedback").textContent = message.text;
+      if (state.attempts >= 8) finishRound(false);
+    }
+
+    function nextRound() {
+      if (!state.locked) return;
+      state.round += 1;
+      if (state.round >= state.deck.length) {
+        document.getElementById("game").hidden = true;
+        document.getElementById("result").hidden = false;
+        document.getElementById("final-score").textContent =
+          `You identified ${state.score} of ${state.deck.length} circuits.`;
+        return;
+      }
+      startRound();
+    }
+
+    function restartGame() {
+      state.deck = shuffle(devices);
+      state.round = 0;
+      state.score = 0;
+      document.getElementById("game").hidden = false;
+      document.getElementById("result").hidden = true;
+      startRound();
+    }
+
+    const searchTerms = [...new Set(devices.flatMap(device => [device.name, ...device.aliases]))];
+    document.getElementById("device-options").replaceChildren(
+      ...searchTerms.map(term => {
+        const option = document.createElement("option");
+        option.value = term;
+        return option;
+      })
+    );
+    document.getElementById("guess-form").addEventListener("submit", submitGuess);
+    document.getElementById("next-button").addEventListener("click", nextRound);
+    document.getElementById("restart-button").addEventListener("click", restartGame);
+    restartGame();
+  </script>
+</body>
+</html>

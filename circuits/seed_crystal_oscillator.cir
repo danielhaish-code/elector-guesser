@@ -1,0 +1,23 @@
+* Crystal-Controlled BJT Colpitts Oscillator (100 kHz motional-equivalent crystal)
+.include ../models/transistors.lib
+
+V_cc vcc 0 DC 9
+V_kick kick 0 DC 0 AC 1 {{PWL_SPEC}}
+
+R_c vcc col 2.2k
+R_b1 vcc base 100k
+R_b2 base 0 15k
+R_e emit 0 1k
+Q1 col base emit 2N3904
+
+* Colpitts feedback capacitors and a crystal motional RLC resonator
+C_fb1 col emit 1n
+C_fb2 emit 0 10n
+R_m vcc xtal_l 100
+L_m xtal_l xtal_c 2.533
+C_m xtal_c col 1p
+C_0 vcc col 30p
+
+C_kick kick base 10n
+C_out col out 10n
+R_load out 0 100k

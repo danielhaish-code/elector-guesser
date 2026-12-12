@@ -1,0 +1,41 @@
+* Simple FM Radio Demodulator (RLC Bandpass Filter + 90-deg Phase Shifter + Diode Detector)
+* Carrier IF: 455 kHz | Output: Demodulated Audio at node 'out'
+
+.include ../models/transistors.lib
+
+* FM Transmission Input Source
+V_fm fm_in 0 DC 0 AC 1 {{PWL_SPEC}}
+
+* 1. RLC Bandpass Filter (tuned to 455 kHz)
+R_src fm_in bp_node 1.0k
+L_bp bp_node 0 47u
+C_bp bp_node 0 2.60n
+R_bp bp_node 0 2.2k
+
+* 2. 90-Degree Quadrature Phase Shifter (coupled resonant tank at 455 kHz)
+C_q bp_node ps_node 220p
+L_q ps_node 0 100u
+C_qtank ps_node 0 1.00n
+R_q ps_node 0 1.8k
+
+* Sum reference & 90-deg shifted signals (FM-to-AM slope conversion)
+R_sum1 bp_node sum_node 1.0k
+R_sum2 ps_node sum_node 1.0k
+
+* 3. Diode Envelope Detector & Audio Low-Pass Filter
+D_det sum_node det_node 1N5711
+R_det det_node 0 10k
+C_det det_node 0 2.2n
+C_out det_node out 470n
+R_load out 0 10k
+
+.control
+set wr_vecnames
+set wr_singlescale
+option numdgt=7
+
+tran {{T_STEP}} {{T_STOP}} 0 {{T_STEP}}
+wrdata fm_tran.txt v(fm_in) v(sum_node) v(out)
+quit
+.endc
+.end

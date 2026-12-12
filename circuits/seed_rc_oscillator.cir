@@ -1,0 +1,24 @@
+* Three-Section RC Phase-Shift Oscillator
+.include ../models/transistors.lib
+
+V_cc vcc 0 DC 9
+V_kick stim 0 DC 0 AC 1 {{PWL_SPEC}}
+
+R_c vcc col 4.7k
+R_e emit 0 1k
+R_b1 vcc base 470k
+R_b2 base 0 100k
+C_e emit 0 100u
+Q1 col base emit 2N3904
+
+* Three-section RC feedback network with nominal f ~= 1/(2*pi*R*C*sqrt(6))
+R_f1 col fb1 6.8k
+C_f1 fb1 0 82n
+R_f2 fb1 fb2 6.8k
+C_f2 fb2 0 82n
+R_f3 fb2 base 6.8k
+C_f3 base 0 82n
+C_kick stim base 10n
+
+C_out col out 10u
+R_load out 0 10k

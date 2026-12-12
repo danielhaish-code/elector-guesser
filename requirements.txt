@@ -1,0 +1,6 @@
+fastapi
+numpy
+pydantic
+python-multipart
+schemdraw>=0.21,<1
+uvicorn
