@@ -18,6 +18,7 @@ from evolve_circuit import run_generic_evolution
 from electroguesser_schematics import render_electroguesser_schematic
 from generic_circuit import GenericCircuit
 from schematic_svg import render_circuit_svg
+from sim_runner import ngspice_available
 from thermal_model import (
     AMBIENT_TEMPERATURE_C,
     BOARD_THERMAL_RESISTANCE_C_PER_W,
@@ -367,6 +368,15 @@ async def evolve_endpoint(
     generations: int = Form(10),
     run_noise: bool = Form(True),
 ) -> dict:
+    if not ngspice_available():
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "The ngspice simulator is unavailable. Install ngspice in the runtime image "
+                "or set the NGSPICE_EXE environment variable."
+            ),
+        )
+
     run_id = datetime.now().strftime("web_%Y%m%d_%H%M%S_%f")
     run_dir = RUNS_DIR / run_id
     upload_dir = run_dir / "uploads"

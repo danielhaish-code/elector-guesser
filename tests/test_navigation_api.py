@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from app import app
 from electroguesser_schematics import SCHEMATIC_IDS
+from sim_runner import _resolve_ngspice_executable
 
 
 class NavigationPageTests(unittest.TestCase):
@@ -36,6 +41,20 @@ class NavigationPageTests(unittest.TestCase):
         self.assertIn("/api/electroguesser/schematics/${encodeURIComponent(device.id)}", response.text)
         for schematic_id in SCHEMATIC_IDS:
             self.assertIn(f'id: "{schematic_id}"', response.text)
+
+    def test_evolve_reports_missing_ngspice_as_service_unavailable(self) -> None:
+        with patch("app.ngspice_available", return_value=False):
+            response = TestClient(app).post("/api/evolve", data={"preset": "amp"})
+
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("NGSPICE_EXE", response.json()["detail"])
+
+    def test_ngspice_executable_can_be_configured_for_cloud(self) -> None:
+        with TemporaryDirectory() as temp_dir:
+            executable = Path(temp_dir) / "ngspice"
+            executable.touch()
+            with patch.dict(os.environ, {"NGSPICE_EXE": str(executable)}):
+                self.assertEqual(_resolve_ngspice_executable(), executable)
 
 
 if __name__ == "__main__":

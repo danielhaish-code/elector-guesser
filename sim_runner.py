@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -15,7 +16,32 @@ from audio_utils import (
 )
 
 ROOT = Path(__file__).resolve().parent
-NGSPICE_EXE = ROOT / "tools" / "ngspice" / "Spice64" / "bin" / "ngspice_con.exe"
+
+
+def _resolve_ngspice_executable() -> Path:
+    configured = os.environ.get("NGSPICE_EXE")
+    if configured:
+        configured_path = Path(configured).expanduser()
+        if configured_path.is_file():
+            return configured_path
+        located = shutil.which(configured)
+        if located:
+            return Path(located)
+        return configured_path
+
+    installed = shutil.which("ngspice")
+    if installed:
+        return Path(installed)
+    if os.name == "nt":
+        return ROOT / "tools" / "ngspice" / "Spice64" / "bin" / "ngspice_con.exe"
+    return Path("ngspice")
+
+
+NGSPICE_EXE = _resolve_ngspice_executable()
+
+
+def ngspice_available() -> bool:
+    return NGSPICE_EXE.is_file() and (os.name == "nt" or os.access(NGSPICE_EXE, os.X_OK))
 
 
 def format_pwl_multiline(times: np.ndarray, volts: np.ndarray, per_line: int = 8) -> str:
@@ -75,8 +101,10 @@ def evaluate_netlist(
     timeout_s: float = 15.0,
 ) -> dict:
     """Run ngspice on a full SPICE netlist string and return performance metrics."""
-    if not NGSPICE_EXE.exists():
-        raise FileNotFoundError(f"ngspice executable not found at {NGSPICE_EXE}")
+    if not ngspice_available():
+        raise FileNotFoundError(
+            "ngspice executable is unavailable; install ngspice or set the NGSPICE_EXE environment variable"
+        )
 
     work_dir.mkdir(parents=True, exist_ok=True)
     for fname in ("op_metrics.txt", "noise_metrics.txt", "tran_out.txt"):
