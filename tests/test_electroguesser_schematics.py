@@ -6,7 +6,7 @@ import unittest
 from fastapi.testclient import TestClient
 
 from app import app
-from electroguesser_schematics import SCHEMATIC_IDS, _label_location
+from electroguesser_schematics import SCHEMATIC_IDS, _drawing, _label_location, _source
 
 
 class ElectroGuesserSchematicTests(unittest.TestCase):
@@ -60,6 +60,18 @@ class ElectroGuesserSchematicTests(unittest.TestCase):
             with self.subTest(start=start, end=end):
                 self.assertEqual(_label_location(start, end, "left"), "top")
                 self.assertEqual(_label_location(start, end, "right"), "bottom")
+
+    def test_source_pins_follow_requested_horizontal_endpoints(self) -> None:
+        drawing = _drawing()
+        start = (0, -0.6)
+        end = (1.8, -0.6)
+        _source(drawing, start, end)
+
+        anchors = drawing.elements[0].absanchors
+        self.assertAlmostEqual(anchors["start"].x, start[0])
+        self.assertAlmostEqual(anchors["start"].y, start[1])
+        self.assertAlmostEqual(anchors["end"].x, end[0])
+        self.assertAlmostEqual(anchors["end"].y, end[1])
 
     def test_unknown_schematic_returns_not_found(self) -> None:
         response = self.client.get("/api/electroguesser/schematics/not-a-circuit")

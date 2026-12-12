@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from math import atan2, degrees
 from typing import Callable
 
 import schemdraw
@@ -99,7 +100,9 @@ def _zener(
 
 
 def _source(drawing: schemdraw.Drawing, start: Point, end: Point, label: str = "Vin") -> None:
-    drawing.add(elm.SourceSin().at(start).to(end).label(label, loc="top"))
+    angle = degrees(atan2(end[1] - start[1], end[0] - start[0]))
+    source = elm.SourceSin().at(start).to(end).theta(angle)
+    drawing.add(source.label(label, loc="top"))
 
 
 def _grounded_source(
